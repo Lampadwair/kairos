@@ -252,9 +252,10 @@ begin
   if not found then raise exception 'Jeton Kairos inconnu' using errcode = '28000'; end if;
   if length(coalesce(p_data, '')) > 400000 then raise exception 'Trop de données' using errcode = '22023'; end if;
   if coalesce(trim(p_data), '') = '' then
-    if p_quiet then return json_build_object('ok', true, 'nights', 0); end if;
-    return json_build_object('ok', true, 'nights', 0,
-      'message', 'Santé n''a renvoyé aucune nuit. iPhone verrouillé (Santé est alors illisible) ou montre pas encore synchronisée ?');
+    if not p_quiet then
+      perform kairos_notify(pr.user_id, 'Kairos · Nuit', 'Santé n''a renvoyé aucune nuit. iPhone verrouillé (Santé est alors illisible) ou montre pas encore synchronisée ?', './?tab=nuits', 'kairos-night');
+    end if;
+    return json_build_object('ok', true, 'nights', 0);
   end if;
   select * into prev_n from kairos_nights where user_id = pr.user_id order by night desc limit 1;
 
@@ -303,9 +304,10 @@ begin
 
   update kairos_profiles set last_sleep_sync = now() where user_id = pr.user_id;
   if cnt = 0 then
-    if p_quiet then return json_build_object('ok', true, 'nights', 0); end if;
-    return json_build_object('ok', true, 'nights', 0,
-      'message', 'Pas de nuit complète trouvée (moins de 2 h 30 de sommeil). Ta montre s''est-elle synchronisée ?');
+    if not p_quiet then
+      perform kairos_notify(pr.user_id, 'Kairos · Nuit', 'Pas de nuit complète trouvée (moins de 2 h 30 de sommeil). Ta montre s''est-elle synchronisée ?', './?tab=nuits', 'kairos-night');
+    end if;
+    return json_build_object('ok', true, 'nights', 0);
   end if;
 
   prog := kairos_bed_progress(pr.user_id);
@@ -329,7 +331,8 @@ begin
   if debt > 30 then msg := msg || format(' Manque sur 7 nuits : %s.', kairos_dur(debt)); end if;
   if prog is not null then msg := msg || ' ' || prog; end if;
   msg := msg || ' ' || coalesce(kairos_tonight_advice(pr.user_id), '');
-  return json_build_object('ok', true, 'nights', cnt, 'message', trim(msg));
+  perform kairos_notify(pr.user_id, 'Kairos · Nuit', trim(msg), './?tab=nuits', 'kairos-night');
+  return json_build_object('ok', true, 'nights', cnt);
 end $$;
 
 -- ---------- Rappels du soir (envoyés par la fonction kairos-push) ----------

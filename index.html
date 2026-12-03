@@ -754,7 +754,8 @@ h1.ptitle{font-family:var(--serif);font-weight:500;font-size:30px;margin:4px 0 6
       <ul class="plainlist">
         <li>📖 les longues sessions Insta (réglages dans <b>Soirée</b>) ;</li>
         <li>🌙 ta cible de coucher (réglages dans <b>Nuits</b>) ;</li>
-        <li>💳 les abonnements qui se renouvellent.</li>
+        <li>🌙 le résumé de ta nuit et la consigne du soir ;</li>
+        <li>💳 les alertes de budget et les abonnements qui se renouvellent.</li>
       </ul>
       <div class="pushstate" id="pushState">…</div>
       <button class="btn small" type="button" id="pushBtn">🔔 Activer les notifications sur cet iPhone</button>
@@ -767,8 +768,8 @@ h1.ptitle{font-family:var(--serif);font-weight:500;font-size:30px;margin:4px 0 6
     <h1 class="ptitle">Raccourcis iPhone</h1>
     <h2>Tes valeurs</h2>
     <div class="card">
-      <p class="note" style="margin-top:0">Ces trois valeurs servent dans le raccourci <b>Kairos</b>. Le jeton est personnel : il permet seulement d'ajouter des minutes à ton compte.</p>
-      <div class="k">Adresse (URL)</div>
+      <p class="note" style="margin-top:0">Ces trois valeurs servent dans les raccourcis <b>Kairos</b> et <b>Kairos Nuit</b>. Le jeton est personnel : il permet seulement d'ajouter des données à ton compte.</p>
+      <div class="k">Adresse (URL) du raccourci Kairos</div>
       <div class="copy"><code id="cUrl"></code><button class="btn ghost small" type="button" data-copy="cUrl">Copier</button></div>
       <div class="k">En-tête apikey</div>
       <div class="copy"><code id="cKey"></code><button class="btn ghost small" type="button" data-copy="cKey">Copier</button></div>
@@ -782,21 +783,20 @@ h1.ptitle{font-family:var(--serif);font-weight:500;font-size:30px;margin:4px 0 6
 
     <h2>Guides</h2>
     <div class="card">
+      <p class="note" style="margin-top:0"><b>Comment ça marche :</b> chaque événement (Insta, Manga Pin, paiement) est d'abord noté avec son heure dans un petit fichier de ton iPhone, puis le fichier entier part chez Kairos. Sans réseau, rien n'est perdu : tout part au prochain envoi. Tous les messages arrivent en notifications de l'app Kairos, jamais par les raccourcis.</p>
       <details class="guide" id="guide">
-        <summary>① Créer le raccourci « Kairos »</summary>
+        <summary>① Le raccourci « Kairos »</summary>
         <ol class="steps">
-          <li>App <b>Raccourcis</b> → onglet <b>Raccourcis</b> → <b>+</b>. Touche le nom en haut → <b>Renommer</b> → <code>Kairos</code>.</li>
-          <li>Ajoute <b>Obtenir le contenu de l'URL</b>. Remplace « URL » par l'adresse copiée plus haut, puis touche <b>›</b> pour déplier :
-            <br>• <b>Méthode</b> : POST
-            <br>• <b>En-têtes</b> → Ajouter un nouvel en-tête : clé <code>apikey</code>, texte = la clé copiée
-            <br>• <b>Corps de requête</b> : JSON → Ajouter un nouveau champ → <b>Texte</b> : clé <code>p_token</code>, valeur = ton jeton
-            <br>• Ajouter un nouveau champ → <b>Texte</b> : clé <code>p_app</code>. Pour la valeur, touche le champ puis choisis <b>Entrée du raccourci</b> dans la barre au-dessus du clavier.</li>
-          <li>Un bloc <b>Recevoir … de …</b> apparaît en haut : choisis <b>Texte</b> (la source peut rester « Nulle part »). Pour « S'il n'y a aucune entrée », choisis <b>Demander</b> : tu pourras tester en tapant <code>insta open</code>.</li>
-          <li>Ajoute <b>Obtenir la valeur du dictionnaire</b> : <b>Valeur</b> pour la clé <code>message</code> dans <b>Contenu de l'URL</b>.</li>
-          <li>Ajoute <b>Si</b> : <b>Valeur du dictionnaire</b> <b>possède n'importe quelle valeur</b>. Dedans : <b>Afficher la notification</b> avec la <b>Valeur du dictionnaire</b>.</li>
-          <li>Après <b>Terminer si</b>, ajoute <b>Obtenir la valeur du dictionnaire</b> : clé <code>ouvrir</code>, puis touche l'entrée et choisis <b>Contenu de l'URL</b>.</li>
-          <li>Ajoute un second <b>Si</b> : cette nouvelle <b>Valeur du dictionnaire</b> <b>possède n'importe quelle valeur</b>. Dedans : <b>Ouvrir l'app</b> → <b>Manga Pin</b>.</li>
-          <li>Test : touche ▶, tape <code>insta close</code>. Rien ne doit s'afficher ni s'ouvrir, et « Dernier signal » passe à « à l'instant ». Si une notification « Jeton Kairos inconnu » apparaît, recopie ton jeton.</li>
+          <li>App <b>Raccourcis</b> → ouvre ton raccourci <b>Kairos</b> (ou <b>+</b> et renomme-le <code>Kairos</code>). Supprime toutes ses actions sauf le bloc <b>Recevoir Texte</b> en haut (« S'il n'y a aucune entrée » : <b>Demander</b>).</li>
+          <li>Ajoute <b>Si</b> : <b>Entrée du raccourci</b> <b>n'est pas</b> <code>flush</code>. Dedans :
+            <br>• <b>Texte</b> : tape <code>log|</code>, insère <b>Entrée du raccourci</b>, tape <code>|</code>, insère <b>Date actuelle</b>. Touche la bulle <b>Date actuelle</b> → <b>Format de date</b> : <b>ISO 8601</b>, active <b>Inclure l'heure</b>.
+            <br>• <b>Ajouter au fichier texte</b> : le <b>Texte</b> → fichier <code>Kairos/file.txt</code> (dossier <b>Raccourcis</b>, iCloud Drive), <b>Créer une nouvelle ligne</b> activé.</li>
+          <li>Après <b>Terminer si</b> : <b>Obtenir le fichier</b> dans le dossier <b>Raccourcis</b>, chemin <code>Kairos/file.txt</code>, désactive <b>Erreur si introuvable</b>.</li>
+          <li><b>Obtenir le contenu de l'URL</b> : l'adresse copiée plus haut (<code>…/kairos_ingest</code>). Déplie (›) : Méthode <b>POST</b> ; En-tête <code>apikey</code> = la clé ; Corps <b>JSON</b> : <code>p_token</code> (Texte) = ton jeton, <code>p_data</code> (Texte) = le <b>Fichier</b>.</li>
+          <li><b>Texte</b> contenant un seul espace, puis <b>Enregistrer le fichier</b> : ce texte, dossier <b>Raccourcis</b>, sous-chemin <code>Kairos/file.txt</code>, <b>Remplacer</b> activé, <b>Demander où enregistrer</b> désactivé. (Ça vide la file une fois l'envoi réussi.)</li>
+          <li><b>Obtenir la valeur du dictionnaire</b> <code>ouvrir</code> dans <b>Contenu de l'URL</b> → <b>Si</b> elle <b>possède n'importe quelle valeur</b> → <b>Ouvrir l'app</b> Manga Pin.</li>
+          <li><b>Obtenir la valeur du dictionnaire</b> <code>nuit</code> dans <b>Contenu de l'URL</b> → <b>Si</b> elle <b>possède n'importe quelle valeur</b> → <b>Exécuter le raccourci</b> <b>Kairos Nuit</b>.</li>
+          <li>Aucune action <b>Afficher la notification</b> : supprime celles qui restent. Test : ▶, tape <code>insta close</code> ; dans Kairos, « Dernier signal » passe à « à l'instant ».</li>
         </ol>
       </details>
       <details class="guide">
@@ -821,33 +821,32 @@ h1.ptitle{font-family:var(--serif);font-weight:500;font-size:30px;margin:4px 0 6
       <details class="guide" id="payGuide">
         <summary>④ Apple Pay → Argent</summary>
         <ol class="steps">
-          <li>App <b>Raccourcis</b> → onglet <b>Automatisation</b> → <b>+</b> → <b>Wallet</b> (« Transaction » sur les anciens iOS). Choisis ta ou tes cartes, puis <b>Exécuter immédiatement</b> → <b>Suivant</b> → <b>Nouvelle automatisation vide</b>.</li>
-          <li>Ajoute <b>Obtenir le contenu de l'URL</b> avec cette adresse :
-            <div class="copy"><code id="cPayUrl"></code><button class="btn ghost small" type="button" data-copy="cPayUrl">Copier</button></div>
-            Déplie avec <b>›</b> : Méthode <b>POST</b> ; En-têtes : <code>apikey</code> = la même clé que pour le raccourci Kairos ; Corps <b>JSON</b> avec trois champs Texte :
-            <br>• <code>p_token</code> = ton jeton (le même que pour le raccourci Kairos)
-            <br>• <code>p_amount</code> = touche le champ, choisis <b>Entrée du raccourci</b>, puis touche la bulle et choisis <b>Montant</b>
-            <br>• <code>p_merchant</code> = <b>Entrée du raccourci</b> → <b>Commerçant</b></li>
-          <li>Pour les alertes de budget : ajoute <b>Obtenir la valeur du dictionnaire</b> <code>message</code> dans <b>Contenu de l'URL</b>, puis <b>Si</b> <b>Valeur du dictionnaire</b> <b>possède n'importe quelle valeur</b> → dedans, <b>Afficher la notification</b> avec la <b>Valeur du dictionnaire</b>. Sans ce <b>Si</b>, chaque paiement afficherait une notification vide.</li>
-          <li>Si rien n'arrive : <b>Réglages iPhone → Apps → Wallet</b>, active <b>Données cellulaires</b>.</li>
-          <li>Les paiements par carte physique ou en ligne ne passent pas par là : ajoute-les à la main dans l'onglet Argent, ça prend 5 secondes.</li>
+          <li>Onglet <b>Automatisation</b> → ouvre ton automatisation <b>Wallet</b> (ou <b>+</b> → <b>Wallet</b> → tes cartes → <b>Exécuter immédiatement</b>). Supprime toutes ses actions.</li>
+          <li><b>Texte</b> : tape <code>pay|</code>, insère <b>Entrée du raccourci</b> → touche la bulle → <b>Montant</b>, tape <code>|</code>, <b>Entrée du raccourci</b> → <b>Commerçant</b>, tape <code>|</code>, <b>Date actuelle</b> (Format <b>ISO 8601</b> + <b>Inclure l'heure</b>).</li>
+          <li><b>Ajouter au fichier texte</b> : ce <b>Texte</b> → <code>Kairos/file.txt</code> (dossier <b>Raccourcis</b>), <b>Créer une nouvelle ligne</b>.</li>
+          <li><b>Exécuter le raccourci</b> <b>Kairos</b> avec le texte <code>flush</code> (déplie › : désactive <b>Afficher pendant l'exécution</b>).</li>
+          <li>Payé sans réseau (métro, sous-sol) ? Le paiement reste dans le fichier avec sa vraie heure et part au prochain passage d'Insta, de Manga Pin ou d'un paiement.</li>
+          <li>Les paiements par carte physique ou en ligne ne passent pas par là : ajoute-les à la main dans l'onglet Argent.</li>
         </ol>
       </details>
       <details class="guide" id="sleepGuide">
         <summary>⑤ Garmin → Nuits</summary>
         <ol class="steps">
-          <li><b>Garmin Connect</b> → <b>Plus</b> (≡) → <b>Paramètres</b> → <b>Applications connectées</b> → <b>Apple Santé</b> → active <b>Sommeil</b> (et autorise dans la fenêtre Santé). Synchronise ta montre, puis vérifie dans <b>Santé → Parcourir → Sommeil</b> que ta dernière nuit apparaît.</li>
-          <li>App <b>Raccourcis</b> → <b>+</b> → renomme-le <code>Kairos Nuit</code>. Ajoute <b>Rechercher des échantillons de santé</b> : touche <b>Type</b> → <b>Analyse du sommeil</b>. Ajoute un filtre <b>Date de début</b> <b>est dans les derniers</b> <code>7</code> <b>jours</b>. Trier par <b>Date de début</b>, ordre <b>Croissant</b>, Limite désactivée.</li>
-          <li>Ajoute <b>Répéter avec chaque élément</b> (sur les échantillons). Dedans, ajoute <b>Texte</b> et compose : <b>Élément répété</b> → touche la bulle → <b>Date de début</b>, tape <code>|</code>, <b>Élément répété</b> → <b>Date de fin</b>, tape <code>|</code>, <b>Élément répété</b> → <b>Valeur</b>.
-            <br>Touche chaque bulle de date → <b>Format de date</b> : <b>ISO 8601</b> et active <b>Inclure l'heure</b>.</li>
-          <li>Après <b>Fin de la répétition</b>, ajoute <b>Combiner le texte</b> : <b>Résultats de la répétition</b> avec <b>Nouvelle ligne</b>.</li>
-          <li>Ajoute <b>Obtenir le contenu de l'URL</b> avec cette adresse :
+          <li><b>Garmin Connect</b> → <b>Plus</b> (≡) → <b>Paramètres</b> → <b>Applications connectées</b> → <b>Apple Santé</b> → active <b>Sommeil</b>. Pour que la montre se synchronise seule : <b>Réglages iPhone → Apps → Garmin Connect → Actualisation en arrière-plan</b> activée, et ne ferme pas Garmin Connect depuis le sélecteur d'apps.</li>
+          <li>Raccourci <code>Kairos Nuit</code> : <b>Rechercher des échantillons de santé</b> (Type <b>Sommeil</b>, Date de début dans les <code>2</code> derniers jours, tri croissant, sans limite) → <b>Répéter avec chaque élément</b> → <b>Texte</b> : <b>Date de début</b> <code>|</code> <b>Date de fin</b> <code>|</code> <b>Valeur</b> (dates en <b>ISO 8601</b> avec l'heure) → <b>Combiner le texte</b> avec <b>Nouvelle ligne</b>.</li>
+          <li><b>Obtenir le contenu de l'URL</b> :
             <div class="copy"><code id="cSleepUrl"></code><button class="btn ghost small" type="button" data-copy="cSleepUrl">Copier</button></div>
-            Déplie avec <b>›</b> : Méthode <b>POST</b> ; En-têtes : <code>apikey</code> = la même clé que pour le raccourci Kairos ; Corps <b>JSON</b> : <code>p_token</code> = ton jeton, <code>p_data</code> = <b>Texte combiné</b>.</li>
-          <li>Ajoute <b>Obtenir la valeur du dictionnaire</b> <code>message</code> dans <b>Contenu de l'URL</b>, puis <b>Si</b> <b>Valeur du dictionnaire</b> <b>possède n'importe quelle valeur</b> → dedans, <b>Afficher la notification</b> avec cette valeur.</li>
-          <li>Dans le corps JSON, ajoute un champ <b>Booléen</b> : <code>p_quiet</code> = <b>Vrai</b>. Kairos ne t'enverra un message que s'il y a une nouvelle nuit.</li>
-          <li>Onglet <b>Automatisation</b> → <b>+</b> → <b>App</b> → choisis l'app que tu ouvres en premier le matin (Instagram, Discord…) → <b>Est ouverte</b>, <b>Exécuter immédiatement</b>, désactive <b>M'avertir lors de l'exécution</b> → <b>Exécuter le raccourci</b> → <b>Kairos Nuit</b> (désactive <b>Afficher pendant l'exécution</b>).
-            <br>Pourquoi pas une heure fixe ? iOS rend les données Santé illisibles tant que l'iPhone est verrouillé : une automatisation « 11:00 » qui tourne dans ta poche ne trouve rien. À l'ouverture d'une app, l'iPhone est forcément déverrouillé.</li>
+            POST, en-tête <code>apikey</code>, JSON : <code>p_token</code> = ton jeton, <code>p_data</code> = <b>Texte combiné</b>, <code>p_quiet</code> (Booléen) = <b>Vrai</b>. Pas d'action « Afficher la notification » : le résumé de ta nuit arrive en notification Kairos.</li>
+          <li><b>Plus besoin d'automatisation dédiée</b> : à chaque passage du raccourci Kairos (Insta, Manga Pin, paiement), Kairos regarde si la nuit dernière manque et lance <b>Kairos Nuit</b> tout seul, entre 6 h et 20 h, au plus toutes les 1 h 30, et plus du tout une fois la nuit reçue. Si tu as encore une automatisation « Kairos Nuit », supprime-la.</li>
+          <li>Réglages iPhone → Raccourcis → Avancé → <b>Autoriser le partage de grandes quantités de données</b> doit rester activé.</li>
+        </ol>
+      </details>
+      <details class="guide" id="notifGuide">
+        <summary>⑥ Couper les notifications des raccourcis</summary>
+        <ol class="steps">
+          <li>Une fois ①, ④ et ⑤ faits, plus aucun message ne passe par les raccourcis : tout arrive dans les notifications de l'app <b>Kairos</b>.</li>
+          <li><b>Réglages iPhone → Notifications → Raccourcis</b> → désactive <b>Autoriser les notifications</b>. Fini les alertes « pas de connexion » et les bannières d'automatisation. Les automatisations continuent de tourner.</li>
+          <li>Garde les notifications de <b>Kairos</b> (l'app de l'écran d'accueil) activées.</li>
         </ol>
       </details>
     </div>

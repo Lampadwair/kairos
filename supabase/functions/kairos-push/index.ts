@@ -71,6 +71,11 @@ Deno.serve(async (req) => {
   try { anchorRows = (await rpc("kairos_due_anchor", { p_secret: secret })) ?? []; }
   catch (e) { console.error("anchor", (e as Error).message); }
 
+  // Messages des raccourcis (quota, budget, nuit…) : boîte d'envoi
+  let outRows: { r_title: string; r_body: string; r_url: string; r_tag: string | null; r_endpoint: string; r_p256dh: string; r_auth: string }[] = [];
+  try { outRows = (await rpc("kairos_due_outbox", { p_secret: secret })) ?? []; }
+  catch (e) { console.error("outbox", (e as Error).message); }
+
   let sent = 0, dropped = 0, failed = 0;
   const send = async (endpoint: string, p256dh: string, auth: string, payload: Record<string, unknown>, ttl: number) => {
     try {
@@ -101,6 +106,8 @@ Deno.serve(async (req) => {
       { title: "Kairos · Nuit", body: bedText(r), url: "./?tab=nuits", tag: "kairos-bed" }, 1200)),
     ...anchorRows.map((r) => send(r.r_endpoint, r.r_p256dh, r.r_auth,
       { title: "Kairos · Réveil", body: `${r.r_anchor} : ton repère de lever des jours libres ☀️ Debout maintenant, et lundi sera plus facile.`, url: "./?tab=nuits", tag: "kairos-anchor" }, 1800)),
+    ...outRows.map((r) => send(r.r_endpoint, r.r_p256dh, r.r_auth,
+      { title: r.r_title, body: r.r_body, url: r.r_url, ...(r.r_tag ? { tag: r.r_tag } : {}) }, 3600)),
   ]);
-  return Response.json({ due: rows.length, subs: subRows.length, bed: bedRows.length, anchor: anchorRows.length, sent, dropped, failed });
+  return Response.json({ due: rows.length, subs: subRows.length, bed: bedRows.length, anchor: anchorRows.length, outbox: outRows.length, sent, dropped, failed });
 });

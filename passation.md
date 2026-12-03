@@ -1,6 +1,6 @@
 # Kairos : document de passation
 
-*État au 16 novembre 2026, version 1.6.0.*
+*État au 1er décembre 2026, version 1.7.0.*
 
 Kairos est une web app installable sur iPhone (PWA). Elle est reliée à des raccourcis iOS et à Supabase, et compte trois modules :
 
@@ -40,7 +40,7 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
 | `money.js` | Onglet Argent : mois, catégories, abonnements, objectifs, transactions, fenêtres d'édition (`openSheet`) |
 | `dash.js` | Argent → Analyse et Budget : graphiques de rythme, 6 mois, top commerçants, plan de budget. Contient `attachTip` et `W` (réutilisés par Nuits) |
 | `nights.js` | Onglet Nuits : vues Aujourd'hui et Tendances, levers (`wakeSheet`), réglages Nuits |
-| `sw.js` | Service worker : cache versionné (`kairos-v10`), push, clic sur notification (`?stop=1`, `?tab=argent`, `?tab=nuits`) |
+| `sw.js` | Service worker : cache versionné (`kairos-v12`), push, clic sur notification (`?stop=1`, `?tab=argent`, `?tab=nuits`) |
 | `version.json` | Version publiée, utilisée par la détection de mise à jour |
 | `publier.bat` | `git add`, `commit` et `push` vers GitHub Pages (double-clic) |
 | `LISEZMOI.md` | Guide d'installation pour l'utilisateur |
@@ -48,10 +48,12 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
 | `supabase/rappels.sql` | Push : abonnements, secrets, rappels de scroll, clés VAPID, tâche cron |
 | `supabase/argent.sql` | Transactions, catégories, abonnements, objectifs, `kairos_pay`, alertes de renouvellement |
 | `supabase/budget.sql` | Revenus, charges fixes, enveloppes, analyse (`kairos_money_dash`, `kairos_plan`) |
+| `supabase/fiabilite.sql` | File d'attente des raccourcis (`kairos_ingest`), boîte d'envoi des notifications (`kairos_outbox`, `kairos_notify`), `kairos_log_at` / `kairos_pay_at` (événements datés), `kairos_sleep_needed` |
+| `supabase/deploiement-1.7.sql` | Paquet de déploiement 1.7 (fiabilite.sql + nouvelle `kairos_sleep`), à coller tel quel |
 | `supabase/nuits.sql` | Nuits, levers, cible progressive, `kairos_sleep`, rappels du soir, tableau de bord Nuits |
 | `supabase/functions/kairos-push/index.ts` | Edge Function d'envoi des notifications Web Push |
 
-**Ordre d'installation SQL :** `schema` → `rappels` → `argent` → `budget` → `nuits`. Chaque fichier peut être relancé sans risque. Supabase signale une « opération destructive » parce que certaines fonctions sont supprimées puis recréées : c'est normal.
+**Ordre d'installation SQL :** `schema` → `rappels` → `argent` → `budget` → `nuits` → `fiabilite` (qui redéfinit `kairos_log`, `kairos_pay` et la tâche cron). Chaque fichier peut être relancé sans risque. Supabase signale une « opération destructive » parce que certaines fonctions sont supprimées puis recréées : c'est normal.
 
 **À chaque publication du front**, incrémenter ensemble `APP_VER` (dans `app.js`), `version.json` et `VERSION` (dans `sw.js`), puis lancer `publier.bat`.
 
@@ -64,7 +66,8 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
     - celles des raccourcis vérifient le jeton personnel `p_token` (`kairos_profiles.token`) ;
     - celles du cron vérifient le secret `kairos_secrets.cron`.
 - **Secrets :** le secret cron et les clés VAPID sont **générés par le serveur** et stockés dans `kairos_secrets`. Ils ne figurent nulle part dans le code. Ne jamais les recopier dans un fichier.
-- **Tâche planifiée :** `pg_cron` lance `kairos-rappels` chaque minute. Elle appelle `kairos-push` via `net.http_post`, mais seulement si `kairos_any_due()`, `kairos_any_sub_due()`, `kairos_any_bed_due()` ou `kairos_any_anchor_due()` est vrai.
+- **Tâche planifiée :** `pg_cron` lance `kairos-rappels` chaque minute. Elle appelle `kairos-push` via `net.http_post`, mais seulement si `kairos_any_due()`, `kairos_any_sub_due()`, `kairos_any_bed_due()`, `kairos_any_anchor_due()` ou `kairos_any_outbox()` est vrai.
+- **Boîte d'envoi (`kairos_outbox`) :** tous les messages destinés à l'utilisateur (quota, objectif lecture, budget, résumé de nuit) passent par `kairos_notify`. Celle-ci insère le message et réveille tout de suite `kairos-push` via `net.http_post` ; la tâche cron sert de filet de sécurité. Les raccourcis n'affichent donc plus aucune notification, et l'utilisateur peut couper les notifications de l'app Raccourcis (ce qui masque aussi les erreurs « pas de connexion »).
 - **Edge Function `kairos-push` :** l'option « Verify JWT » est désactivée et l'en-tête `x-kairos-cron` est obligatoire. Un appel avec le corps `{"test":true}` envoie une notification de test à tous les appareils.
 - **safeupdate :** Supabase refuse les `DELETE` ou `UPDATE` sans `WHERE` passés par PostgREST. Dans les fonctions, utiliser des CTE avec une condition explicite.
 - **Double authentification :** elle est activée sur le compte Supabase. Pour toute intervention dans le dashboard, l'utilisateur doit se reconnecter avec son code (application Authy).
@@ -73,11 +76,11 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
 
 | Appelée par | Fonction | Rôle |
 |---|---|---|
-| Raccourci Kairos | `kairos_log(p_token, p_app)` | `p_app` = « insta open », « lecture close »… Renvoie `message` et `ouvrir` (redirection vers Manga Pin) |
-| Automatisation Wallet | `kairos_pay(p_token, p_amount, p_merchant)` | Enregistre la dépense et la catégorise. Renvoie `message` (alertes de budget et d'enveloppe) |
-| Raccourci Kairos Nuit | `kairos_sleep(p_token, p_data, p_quiet)` | `p_data` = lignes « début\|fin\|valeur » (dates ISO 8601). `p_quiet` = pas de message s'il n'y a rien de nouveau |
+| Raccourci Kairos (+ Wallet) | `kairos_ingest(p_token, p_data)` | **Point d'entrée principal.** `p_data` = la file d'attente, une ligne par événement : `log\|insta open\|ISO` ou `pay\|montant\|commerçant\|ISO`. Traitement dans l'ordre chronologique, sans doublon en cas de renvoi. Renvoie `ouvrir` (redirection vers Manga Pin, seulement pour une ouverture d'Insta de moins de 2 min) et `nuit` (lancer Kairos Nuit) |
+| Anciens raccourcis | `kairos_log`, `kairos_pay` | Gardés pour la transition : ils ne renvoient plus de `message` |
+| Raccourci Kairos Nuit | `kairos_sleep(p_token, p_data, p_quiet)` | `p_data` = lignes « début\|fin\|valeur » (dates ISO 8601). Le résumé part en notification. `p_quiet` = rien s'il n'y a pas de nouvelle nuit |
 | App | `kairos_dashboard`, `kairos_save_settings`, `kairos_money`, `kairos_money_dash`, `kairos_plan`, `kairos_nights_dash`, `kairos_nights_settings`, `kairos_wake_set` | Écrans et réglages |
-| Cron → kairos-push | `kairos_due_reminders`, `kairos_due_sub_alerts`, `kairos_due_bed`, `kairos_due_anchor` | Notifications à envoyer (et marquage de l'envoi) |
+| Cron / `kairos_notify` → kairos-push | `kairos_due_reminders`, `kairos_due_sub_alerts`, `kairos_due_bed`, `kairos_due_anchor`, `kairos_due_outbox` | Notifications à envoyer (et marquage de l'envoi) |
 
 ## 4. Logique métier à connaître
 
@@ -105,29 +108,44 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
 
 ## 5. Côté iPhone (configuré par l'utilisateur)
 
-- **Raccourci « Kairos »** + 4 automatisations d'app : Instagram et Manga Pin, chacune en « Est ouverte » et « Est fermée ». Dans chaque automatisation, désactiver **« Afficher pendant l'exécution »** et **« M'avertir lors de l'exécution »**, sinon une fermeture fantôme est envoyée et les bannières iOS s'accumulent.
-- **Raccourci « Kairos Lire »** : ouvre Manga Pin. Il est lancé par le bouton « Lire maintenant ».
-- **Automatisation Wallet (Crédit Agricole)** → `kairos_pay` avec Montant et Commerçant, puis `Si message` → notification.
-- **Raccourci « Kairos Nuit »** :
-  1. Rechercher des échantillons de santé (Sommeil, 7 derniers jours) ;
-  2. Texte « Date de début ISO | Date de fin ISO | Valeur » ;
+- **Fichier de file d'attente :** `iCloud Drive/Raccourcis/Kairos/file.txt`.
+- **Raccourci « Kairos »** (entrée Texte) :
+  - si l'entrée n'est pas `flush`, il ajoute `log|<entrée>|<date ISO>` au fichier ;
+  - il lit le fichier et l'envoie en POST à `kairos_ingest` ;
+  - il vide le fichier (un espace) ;
+  - si la réponse contient `ouvrir`, il ouvre Manga Pin ; si elle contient `nuit`, il lance Kairos Nuit.
+  - Hors connexion, l'envoi échoue, le raccourci s'arrête, et le fichier garde les lignes pour le prochain envoi.
+- **4 automatisations d'app** (Instagram et Manga Pin, chacune en « Est ouverte » et « Est fermée ») qui lancent Kairos avec `insta open`, `insta close`, `lecture open` ou `lecture close`. Désactiver « Afficher pendant l'exécution » et « M'avertir lors de l'exécution ».
+- **Automatisation Wallet :** ajoute `pay|Montant|Commerçant|<date ISO>` au fichier, puis lance Kairos avec `flush`.
+- **Raccourci « Kairos Nuit » :**
+  1. Rechercher des échantillons de santé (Sommeil, 2 derniers jours) ;
+  2. Texte « début ISO | fin ISO | Valeur » ;
   3. Combiner avec des nouvelles lignes ;
-  4. POST `kairos_sleep`.
-  - Il faut activer **Réglages → Raccourcis → Avancé → Autoriser le partage de grandes quantités de données**.
-- **Garmin → Santé** : Garmin Connect → Applications connectées → Apple Santé → Sommeil.
-- **Notifications** : la PWA doit être ouverte depuis l'écran d'accueil. Activation dans Réglages → Notifications.
+  4. POST `kairos_sleep` avec `p_quiet` = Vrai.
+  - Il est lancé par Kairos quand le serveur répond `nuit` (entre 6 h et 20 h, si la nuit dernière manque, au plus toutes les 90 min). Plus d'automatisation dédiée.
+  - Il faut garder « Autoriser le partage de grandes quantités de données » activé.
+- **Notifications :** celles de l'app Raccourcis peuvent être coupées. Celles de la PWA Kairos restent activées (installée sur l'écran d'accueil).
+- **Garmin → Santé :** Sommeil partagé, actualisation en arrière-plan de Garmin Connect activée, ne pas fermer l'app depuis le sélecteur d'apps.
+- **Raccourci « Kairos Lire » :** ouvre Manga Pin (bouton « Lire maintenant »).
 
 ## 6. État actuel et points ouverts
 
-- ✅ La base et la fonction `kairos-push` sont déployées (16/11). La version 1.5.1 du front est prête dans le dossier ; **vérifier qu'elle a bien été publiée** avec `publier.bat`.
-- ⏳ **Synchro du sommeil :** l'automatisation « 11:00 » ne fonctionne pas, car **Santé est illisible quand l'iPhone est verrouillé**. Il est recommandé de déclencher Kairos Nuit à l'ouverture d'une app du matin (Instagram…), avec le champ Booléen `p_quiet` = Vrai et la notification placée dans un `Si`. À confirmer avec l'utilisateur.
-- ⏳ **Automatisation Apple Pay :** vérifier les champs du corps de la requête et ajouter le `Si message` → notification.
-- ℹ️ Le suivi Insta/lecture ne date que du 15/11. Le croisement soirées × sommeil (« Ce qui joue sur ton coucher ») a besoin d'une à deux semaines de données.
-- ℹ️ Le dépôt GitHub est public. Le code ne contient aucun secret (vérifié). Si besoin, migration possible vers Cloudflare Pages depuis un dépôt privé.
-- ✅ **Coach sommeil v2** déployé le 16/11 : cible ajustée au réveil, repère des jours libres, consigne du soir, palier adaptatif, conseil unique, délai d'endormissement appris.
+- ✅ Coach sommeil v2 en ligne depuis le 16/11. Front publié jusqu'en 1.6.0.
+- ⏳ **Version 1.7 (fiabilité) préparée le 01/12, pas encore déployée.** L'ordinateur n'était pas connecté, j'ai donc tout remis en fichiers. Étapes :
+  1. Coller `supabase/deploiement-1.7.sql` dans le SQL Editor et lancer (Run).
+  2. Remplacer le code de l'Edge Function `kairos-push` par `supabase/functions/kairos-push/index.ts`, puis « Deploy updates ».
+  3. Copier les fichiers du front dans `Documents\kairos` et lancer `publier.bat`.
+  4. Refaire sur l'iPhone les raccourcis ① et ④, ajuster ⑤, et suivre ⑥ (Réglages → Raccourcis iPhone → Guides).
+- ℹ️ Problèmes que la 1.7 corrige :
+  - notifications d'erreur des raccourcis à chaque perte de réseau ;
+  - paiements perdus hors connexion ;
+  - nuit non récupérée si Insta est ouvert avant la synchro Garmin ;
+  - notifications en double pour Insta (raccourci + app).
+- ℹ️ Limite connue : si l'envoi réussit mais que le raccourci est coupé avant de vider le fichier, le prochain envoi renvoie les mêmes lignes. Ce n'est pas grave, le serveur ignore les doublons (± 3 s pour les événements, ± 90 s pour un même montant et un même commerçant).
+- ℹ️ Le dépôt GitHub est public. Le code ne contient aucun secret.
 - 🚫 **Décisions de l'utilisateur :**
   - pas de synchronisation bancaire ni de fonctions « façon Finary » ;
-  - pas d'implémentation des améliorations proposées le 16/11 (réveil automatique, bilan du dimanche, liaison soirée/coucher, détection d'abonnements, module Mouvement, etc.).
+  - pas d'implémentation des améliorations générales proposées le 16/11 (réveil automatique, bilan du dimanche, etc.).
 
 ## 7. Dépannage rapide
 
@@ -137,7 +155,9 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
 | Réglages Nuits en erreur | Le front a été publié avant le SQL : relancer `nuits.sql` |
 | « Jeton Kairos inconnu » | Le jeton a changé (Réglages → Raccourcis iPhone) : le recopier dans les raccourcis |
 | Nuit absente | Garmin non synchronisée (tirer « Ma journée » vers le bas dans Garmin Connect), iPhone verrouillé, ou partage Santé désactivé |
-| Notification vide | Il manque le `Si … possède n'importe quelle valeur` avant « Afficher la notification » |
+| Notification vide ou en double | Il reste une action « Afficher la notification » dans un raccourci : la supprimer (tout passe par la boîte d'envoi) |
+| Paiement ou événement manquant | Regarder `iCloud Drive/Raccourcis/Kairos/file.txt` : s'il contient des lignes, c'est que l'envoi a échoué. Lancer Kairos avec `flush` |
+| Notification Kairos qui n'arrive pas | `select * from kairos_outbox order by id desc limit 10;` : si `sent_at` est vide, regarder `net._http_response` et la fonction `kairos-push` |
 | Dashboard Supabase inaccessible | Reconnexion avec double authentification |
 
 ### Requêtes utiles (SQL Editor)

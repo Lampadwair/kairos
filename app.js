@@ -1,7 +1,7 @@
 // Kairos — module « Soirée choisie »
 // Pas de bibliothèque externe : on parle directement aux API REST de Supabase (Auth + RPC).
 'use strict';
-const APP_VER = '1.6.0';
+const APP_VER = '1.7.0';
 const CFG = window.KAIROS_CONFIG || {};
 const URL_BASE = (CFG.supabaseUrl || '').replace(/\/+$/, '');
 const KEY = CFG.supabaseKey || '';
@@ -274,7 +274,7 @@ function renderSettings() {
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === st.mode));
   $('modeDesc').textContent = st.mode === 'ferme' ? 'Ouvrir Insta ouvre Manga Pin' : 'Une notification te propose de lire';
   $('dayEnd').value = String(st.day_end_hour);
-  $('cUrl').textContent = URL_BASE + '/rest/v1/rpc/kairos_log';
+  $('cUrl').textContent = URL_BASE + '/rest/v1/rpc/kairos_ingest';
   $('cKey').textContent = KEY;
   $('cTok').textContent = st.token;
   $('accEmail').textContent = (session && session.user.email) || 'Connecté';
