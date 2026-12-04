@@ -1,6 +1,6 @@
 # Kairos : document de passation
 
-*État au 4 décembre 2026, version 1.7.1.*
+*État au 4 décembre 2026, version 1.7.2.*
 
 Kairos est une web app installable sur iPhone (PWA). Elle est reliée à des raccourcis iOS et à Supabase, et compte trois modules :
 
@@ -134,6 +134,7 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
 - ✅ Coach sommeil v2 en ligne depuis le 16/11. Front publié jusqu'en 1.6.0.
 - ✅ **Version 1.7 (fiabilité) déployée le 03/12** : SQL, Edge Function `kairos-push` et front publiés. Test de bout en bout de la boîte d'envoi réussi.
 - ✅ **1.7.1 (04/12)** : raccourcis simplifiés. `kairos_ingest` accepte les lignes sans préfixe `log|` ; plus de « Si flush » ni de « Obtenir le fichier » dans le raccourci Kairos ; l'automatisation Wallet passe à 2 actions. Guides ① et ④ réécrits avec le mot à chercher pour chaque action.
+- ✅ **1.7.2 (04/12)** : guides ①, ②, ④ et ⑤ dessinés brique par brique (classes `.sc` / `.bk` dans index.html, variables en bulles bleues `.vr`, valeurs `.tk`). Les adresses des briques « Obtenir le contenu de » sont remplies par app.js (`[data-url]`). Adresse de Kairos Nuit ajoutée dans « Tes valeurs » (`cSleepUrl`, lu aussi par nights.js : ne pas supprimer cet id).
 - ⏳ L'utilisateur refait ses raccourcis iPhone. Les noms d'actions de son iOS ne correspondent pas toujours aux guides (ex. « Ajouter à la suite » au lieu de « Ajouter au fichier texte ») : ajuster les guides d'après ses captures.
 - ℹ️ Problèmes que la 1.7 corrige :
   - notifications d'erreur des raccourcis à chaque perte de réseau ;

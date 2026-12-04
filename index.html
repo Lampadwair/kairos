@@ -142,6 +142,19 @@ ol.steps li{margin:0 0 10px;color:var(--ink2);font-size:14.5px}
 ol.steps li b{color:var(--ink)}
 ol.steps code,.inline{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--track);padding:1px 6px;border-radius:6px;color:var(--ink)}
 details.guide{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.sc{background:var(--track);border-radius:16px;padding:10px;margin:8px 0 10px}
+.sc .sct{font-size:13px;color:var(--muted);margin:2px 4px 8px}
+.bk{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--card-b);border-radius:12px;padding:9px 10px;margin:0 0 6px;font-size:14px;line-height:1.65;color:var(--ink)}
+.bk.ctl{background:transparent;border-style:dashed}
+.bk.in{margin-left:20px}
+.bk .ic{flex:none;width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;margin-top:1px}
+.bk .num{flex:none;width:16px;font-size:11px;color:var(--muted);text-align:right;margin-top:5px}
+.bk .o{display:block;font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:2px}
+.vr{background:rgba(76,141,255,.18);color:#7FB0FF;border-radius:6px;padding:0 6px;white-space:nowrap}
+.tk{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--track);border-radius:6px;padding:1px 5px;color:var(--ink);white-space:nowrap}
+.tk.url{white-space:normal;word-break:break-all}
+.i-txt{background:#E9A825}.i-fil{background:#3D7BF0}.i-web{background:#2E9F5B}.i-dic{background:#E8731F}.i-ctl{background:#8E8C99}.i-app{background:#5B55D6}.i-run{background:#6E6A80}.i-hea{background:#E5484D}
+@media (prefers-color-scheme: light){.vr{background:rgba(37,99,235,.12);color:#1D4ED8}}
 details.guide summary{font-weight:600;cursor:pointer;padding:6px 0}
 .soon{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
 .soon:last-child{border-bottom:0}
@@ -768,9 +781,11 @@ h1.ptitle{font-family:var(--serif);font-weight:500;font-size:30px;margin:4px 0 6
     <h1 class="ptitle">Raccourcis iPhone</h1>
     <h2>Tes valeurs</h2>
     <div class="card">
-      <p class="note" style="margin-top:0">Ces trois valeurs servent dans les raccourcis <b>Kairos</b> et <b>Kairos Nuit</b>. Le jeton est personnel : il permet seulement d'ajouter des données à ton compte.</p>
+      <p class="note" style="margin-top:0">Ces valeurs servent dans les raccourcis <b>Kairos</b> et <b>Kairos Nuit</b>. Le jeton est personnel : il permet seulement d'ajouter des données à ton compte.</p>
       <div class="k">Adresse (URL) du raccourci Kairos</div>
       <div class="copy"><code id="cUrl"></code><button class="btn ghost small" type="button" data-copy="cUrl">Copier</button></div>
+      <div class="k">Adresse (URL) du raccourci Kairos Nuit</div>
+      <div class="copy"><code id="cSleepUrl"></code><button class="btn ghost small" type="button" data-copy="cSleepUrl">Copier</button></div>
       <div class="k">En-tête apikey</div>
       <div class="copy"><code id="cKey"></code><button class="btn ghost small" type="button" data-copy="cKey">Copier</button></div>
       <div class="k">Jeton (p_token)</div>
@@ -786,30 +801,34 @@ h1.ptitle{font-family:var(--serif);font-weight:500;font-size:30px;margin:4px 0 6
       <p class="note" style="margin-top:0"><b>Comment ça marche :</b> chaque événement (Insta, Manga Pin, paiement) est d'abord noté avec son heure dans un petit fichier de ton iPhone, puis le fichier entier part chez Kairos. Sans réseau, rien n'est perdu : tout part au prochain envoi. Tous les messages arrivent en notifications de l'app Kairos, jamais par les raccourcis.</p>
       <details class="guide" id="guide">
         <summary>① Le raccourci « Kairos »</summary>
-        <p class="note">Astuce : pour ajouter une action, tape le mot <b>en gras</b> dans la barre « Rechercher des actions » en bas de l'écran. Le raccourci final fait 8 actions.</p>
-        <ol class="steps">
-          <li>App <b>Raccourcis</b> → ouvre ton raccourci <b>Kairos</b> (ou <b>+</b> et renomme-le <code>Kairos</code>). Garde le bloc gris <b>Recevoir…</b> tout en haut s'il existe, supprime tout le reste.</li>
-          <li><b>Texte</b>. Dans le champ : touche <b>Entrée du raccourci</b> dans la barre au-dessus du clavier, tape <code>|</code>, puis touche <b>Date actuelle</b>. Touche la bulle <b>Date actuelle</b> → <b>Format de date</b> → <b>ISO 8601</b>, et active l'option d'heure qui apparaît. Résultat : <code>[Entrée du raccourci]|[Date actuelle]</code>.</li>
-          <li><b>Ajouter à la suite</b> (l'action qui ajoute du texte à un fichier) : le <b>Texte</b> → fichier <code>Kairos/file.txt</code> dans le dossier <b>Raccourcis</b>. Déplie (›) et active <b>Nouvelle ligne</b> si l'option existe. Le fichier se crée tout seul la première fois.</li>
-          <li><b>Contenu de l'URL</b> (« Obtenir le contenu de l'URL ») : colle l'adresse copiée plus haut (<code>…/kairos_ingest</code>). Déplie (›) : Méthode <b>POST</b> · En-têtes → Ajouter : <code>apikey</code> = la clé · Corps <b>JSON</b> → Ajouter, type Texte : <code>p_token</code> = ton jeton · Ajouter, type Texte : <code>p_data</code> = la variable produite par l'étape 3 (le fichier).</li>
-          <li><b>Texte</b> contenant <b>un seul espace</b>.</li>
-          <li><b>Enregistrer le fichier</b> : déplie (›), désactive <b>Demander où enregistrer</b>, chemin <code>Kairos/file.txt</code>, active <b>Remplacer</b>. Ça vide la file une fois l'envoi réussi. Sans réseau, le raccourci s'arrête à l'étape 4 et la file attend le prochain passage.</li>
-          <li><b>Dictionnaire</b> → « Obtenir la valeur du dictionnaire » : clé <code>ouvrir</code>, et dans le dernier champ choisis la variable <b>Contenu de l'URL</b>. Puis <b>Si</b> : <b>Valeur du dictionnaire</b> <b>a une valeur</b> → dedans <b>Ouvrir l'app</b> → Manga Pin.</li>
-          <li>Pareil avec la clé <code>nuit</code> (variable <b>Contenu de l'URL</b> là aussi) → dans le Si : <b>Exécuter le raccourci</b> → <b>Kairos Nuit</b> (déplie › et désactive <b>Afficher pendant l'exécution</b>).</li>
-          <li>Aucune action <b>Afficher la notification</b> : supprime celles qui restent. Test : ▶, tape <code>insta close</code> ; dans Kairos, « Dernier signal » passe à « à l'instant ».</li>
-        </ol>
+        <p class="note">Onglet <b>Raccourcis</b> → ouvre <b>Kairos</b> (ou <b>+</b> et nomme-le <code class="inline">Kairos</code>). Supprime toutes les briques sauf la première. Pour ajouter une brique : tape son nom dans <b>Rechercher des actions</b>, en bas. Les bulles <span class="vr">bleues</span> sont des variables : touche-les dans la barre au-dessus du clavier, ou via <b>Sélectionner une variable</b>.</p>
+        <div class="sc">
+<div class="bk ctl"><span class="num">0</span><wbr><span class="ic i-ctl">⇣</span><div>Recevoir <span class="tk">Apps et Texte</span> depuis <span class="tk">Nulle part</span><br>S'il n'y a aucune entrée : <span class="tk">Demander</span> <span class="tk">Texte</span><span class="o">Ne rien changer. « Demander » sert au test avec ▶.</span></div></div>
+<div class="bk "><span class="num">1</span><wbr><span class="ic i-txt">T</span><div><b>Texte</b><br><span class="vr">Entrée du raccourci</span><wbr><span class="tk">|</span><wbr><span class="vr">Date actuelle</span><span class="o">Touche la bulle Date actuelle → Format de date : ISO 8601 → active l'heure. Pas d'espace autour du |.</span></div></div>
+<div class="bk "><span class="num">2</span><wbr><span class="ic i-fil">+</span><div><b>Ajouter à la suite</b> <span class="vr">Texte</span><br>fichier <span class="tk">Kairos/file.txt</span><span class="o">Dossier Raccourcis (iCloud Drive). › Nouvelle ligne : oui. Peut s'appeler « Ajouter au fichier texte ». Le fichier se crée tout seul.</span></div></div>
+<div class="bk "><span class="num">3</span><wbr><span class="ic i-web">↗</span><div><b>Obtenir le contenu de</b> <span class="tk url"><span data-url="kairos_ingest">…/kairos_ingest</span></span><span class="o">Touche › pour déplier :</span><span class="o">Méthode : <span class="tk">POST</span></span><span class="o">En-têtes → Ajouter : <span class="tk">apikey</span> = la clé</span><span class="o">Corps de la requête : <span class="tk">JSON</span></span><span class="o">Ajouter → Texte : <span class="tk">p_token</span> = ton jeton</span><span class="o">Ajouter → Texte : <span class="tk">p_data</span> = <span class="vr">Fichier</span> (sortie de la brique 2)</span></div></div>
+<div class="bk "><span class="num">4</span><wbr><span class="ic i-txt">T</span><div><b>Texte</b><br><span class="tk">&nbsp;</span><span class="o">Un seul espace.</span></div></div>
+<div class="bk "><span class="num">5</span><wbr><span class="ic i-fil">↓</span><div><b>Enregistrer</b> <span class="vr">Texte</span><span class="o">› Demander où enregistrer : non</span><span class="o">Destination : Raccourcis · sous-chemin <span class="tk">Kairos/file.txt</span></span><span class="o">Remplacer si le fichier existe : oui (vide la file après l'envoi)</span></div></div>
+<div class="bk "><span class="num">6</span><wbr><span class="ic i-dic">{}</span><div><b>Obtenir</b> <span class="tk">Valeur</span> pour <span class="tk">ouvrir</span> dans <span class="vr">Contenu de l'URL</span><span class="o">Dernier champ : Sélectionner une variable → Contenu de l'URL.</span></div></div>
+<div class="bk ctl"><span class="num">7</span><wbr><span class="ic i-ctl">⑂</span><div><b>Si</b> <span class="vr">Valeur du dictionnaire</span> <span class="tk">a une valeur</span></div></div>
+<div class="bk in"><span class="num">8</span><wbr><span class="ic i-app">▢</span><div><b>Ouvrir</b> <span class="tk">Manga Pin</span></div></div>
+<div class="bk ctl"><span class="num"></span><wbr><span class="ic i-ctl">⑂</span><div>Sinon<br>Terminer si<span class="o">Créés avec le Si. Laisse Sinon vide.</span></div></div>
+<div class="bk "><span class="num">9</span><wbr><span class="ic i-dic">{}</span><div><b>Obtenir</b> <span class="tk">Valeur</span> pour <span class="tk">nuit</span> dans <span class="vr">Contenu de l'URL</span><span class="o">Là aussi : Sélectionner une variable → Contenu de l'URL.</span></div></div>
+<div class="bk ctl"><span class="num">10</span><wbr><span class="ic i-ctl">⑂</span><div><b>Si</b> <span class="vr">Valeur du dictionnaire</span> <span class="tk">a une valeur</span></div></div>
+<div class="bk in"><span class="num">11</span><wbr><span class="ic i-run">▶</span><div><b>Exécuter</b> <span class="tk">Kairos Nuit</span><span class="o">› Afficher pendant l'exécution : non</span></div></div>
+<div class="bk ctl"><span class="num"></span><wbr><span class="ic i-ctl">⑂</span><div>Sinon<br>Terminer si</div></div>
+        </div>
+        <p class="note">Aucune brique « Afficher la notification ». Test : ▶, tape <code class="inline">insta close</code> ; dans Kairos, « Dernier signal » passe à « à l'instant ». Sans réseau, le raccourci s'arrête à la brique 3 et la file attend le prochain passage.</p>
       </details>
       <details class="guide">
-        <summary>② Créer les 4 automatisations</summary>
-        <ol class="steps">
-          <li>Onglet <b>Automatisation</b> → <b>+</b> → <b>App</b> → <b>Choisir</b> → <b>Instagram</b>. Coche seulement <b>Est ouverte</b>, choisis <b>Exécuter immédiatement</b> et désactive <b>Avertir lors de l'exécution</b> → <b>Suivant</b>.</li>
-          <li><b>Nouvelle automatisation vide</b> → ajoute <b>Texte</b> : <code>insta open</code> → ajoute <b>Exécuter le raccourci</b> → choisis <b>Kairos</b>. L'action doit afficher « Exécuter Kairos avec Texte ». Déplie-la (›) et désactive <b>Afficher pendant l'exécution</b>.</li>
-          <li>Recommence trois fois en changeant l'app, la case et le texte :
-            <br>• Instagram, <b>Est fermée</b> → <code>insta close</code>
-            <br>• Manga Pin, <b>Est ouverte</b> → <code>lecture open</code>
-            <br>• Manga Pin, <b>Est fermée</b> → <code>lecture close</code></li>
-          <li>Teste : ouvre Insta puis ferme-le, et reviens sur Kairos. Sous le bouton « Lire maintenant », « Dernier signal » doit indiquer « à l'instant ».</li>
-        </ol>
+        <summary>② Les 4 automatisations Insta et Manga Pin</summary>
+        <p class="note">Onglet <b>Automatisation</b> → <b>+</b> → <b>App</b>.</p>
+        <div class="sc">
+<div class="bk ctl"><span class="num">0</span><wbr><span class="ic i-ctl">⚡</span><div>App : <span class="tk">Instagram</span><br><span class="tk">Est ouverte</span> coché · <span class="tk">Est fermée</span> décoché<br><span class="tk">Exécuter immédiatement</span><br>Avertir lors de l'exécution : <span class="tk">non</span><span class="o">Suivant → Nouvelle automatisation vide</span></div></div>
+<div class="bk "><span class="num">1</span><wbr><span class="ic i-txt">T</span><div><b>Texte</b><br><span class="tk">insta open</span></div></div>
+<div class="bk "><span class="num">2</span><wbr><span class="ic i-run">▶</span><div><b>Exécuter</b> <span class="tk">Kairos</span> avec <span class="vr">Texte</span><span class="o">› Afficher pendant l'exécution : non</span></div></div>
+        </div>
+        <p class="note">Refais-en trois autres en changeant l'app, la case cochée et le texte :<br>Instagram · Est fermée → <code class="inline">insta close</code><br>Manga Pin · Est ouverte → <code class="inline">lecture open</code><br>Manga Pin · Est fermée → <code class="inline">lecture close</code></p>
       </details>
       <details class="guide">
         <summary>③ Bouton « Lire maintenant » (facultatif)</summary>
@@ -820,25 +839,31 @@ h1.ptitle{font-family:var(--serif);font-weight:500;font-size:30px;margin:4px 0 6
       </details>
       <details class="guide" id="payGuide">
         <summary>④ Apple Pay → Argent</summary>
-        <ol class="steps">
-          <li>Onglet <b>Automatisation</b> → ouvre ton automatisation <b>Wallet</b> (ou <b>+</b> → <b>Wallet</b> → tes cartes → <b>Exécuter immédiatement</b>). Supprime toutes ses actions. Il n'en faut que deux.</li>
-          <li><b>Texte</b> : tape <code>pay|</code>, insère <b>Entrée du raccourci</b> → touche la bulle → <b>Montant</b>, tape <code>|</code>, insère encore <b>Entrée du raccourci</b> → touche la bulle → <b>Commerçant</b>. Résultat : <code>pay|[Montant]|[Commerçant]</code>. Pas de date : le raccourci Kairos l'ajoute.</li>
-          <li><b>Exécuter le raccourci</b> → <b>Kairos</b>. L'action doit afficher « Exécuter Kairos avec Texte ». Déplie (›) et désactive <b>Afficher pendant l'exécution</b>.</li>
-          <li>Payé sans réseau (métro, sous-sol) ? Le paiement reste dans le fichier avec sa vraie heure et part au prochain passage d'Insta, de Manga Pin ou d'un paiement.</li>
-          <li>Les paiements par carte physique ou en ligne ne passent pas par là : ajoute-les à la main dans l'onglet Argent.</li>
-        </ol>
+        <p class="note">Onglet <b>Automatisation</b> → ouvre ton automatisation <b>Wallet</b> (ou <b>+</b> → <b>Wallet</b>). Supprime toutes ses anciennes briques.</p>
+        <div class="sc">
+<div class="bk ctl"><span class="num">0</span><wbr><span class="ic i-ctl">⚡</span><div>Quand j'appuie sur <span class="tk">tes cartes</span><br><span class="tk">Exécuter immédiatement</span></div></div>
+<div class="bk "><span class="num">1</span><wbr><span class="ic i-txt">T</span><div><b>Texte</b><br><span class="tk">pay|</span><wbr><span class="vr">Montant</span><wbr><span class="tk">|</span><wbr><span class="vr">Commerçant</span><span class="o">Insère Entrée du raccourci, touche la bulle → Montant. Pareil pour Commerçant. Pas de date : Kairos l'ajoute.</span></div></div>
+<div class="bk "><span class="num">2</span><wbr><span class="ic i-run">▶</span><div><b>Exécuter</b> <span class="tk">Kairos</span> avec <span class="vr">Texte</span><span class="o">› Afficher pendant l'exécution : non</span></div></div>
+        </div>
+        <p class="note">Payé sans réseau (métro, sous-sol) ? Le paiement reste dans le fichier avec sa vraie heure et part au prochain passage d'Insta, de Manga Pin ou d'un paiement. Les paiements par carte physique ou en ligne ne passent pas par là : ajoute-les à la main dans l'onglet Argent.</p>
       </details>
       <details class="guide" id="sleepGuide">
         <summary>⑤ Garmin → Nuits</summary>
         <ol class="steps">
-          <li><b>Garmin Connect</b> → <b>Plus</b> (≡) → <b>Paramètres</b> → <b>Applications connectées</b> → <b>Apple Santé</b> → active <b>Sommeil</b>. Pour que la montre se synchronise seule : <b>Réglages iPhone → Apps → Garmin Connect → Actualisation en arrière-plan</b> activée, et ne ferme pas Garmin Connect depuis le sélecteur d'apps.</li>
-          <li>Raccourci <code>Kairos Nuit</code> : <b>Rechercher des échantillons de santé</b> (Type <b>Sommeil</b>, Date de début dans les <code>2</code> derniers jours, tri croissant, sans limite) → <b>Répéter avec chaque élément</b> → <b>Texte</b> : <b>Date de début</b> <code>|</code> <b>Date de fin</b> <code>|</code> <b>Valeur</b> (dates en <b>ISO 8601</b> avec l'heure) → <b>Combiner le texte</b> avec <b>Nouvelle ligne</b>.</li>
-          <li><b>Obtenir le contenu de l'URL</b> :
-            <div class="copy"><code id="cSleepUrl"></code><button class="btn ghost small" type="button" data-copy="cSleepUrl">Copier</button></div>
-            POST, en-tête <code>apikey</code>, JSON : <code>p_token</code> = ton jeton, <code>p_data</code> = <b>Texte combiné</b>, <code>p_quiet</code> (Booléen) = <b>Vrai</b>. Pas d'action « Afficher la notification » : le résumé de ta nuit arrive en notification Kairos.</li>
-          <li><b>Plus besoin d'automatisation dédiée</b> : à chaque passage du raccourci Kairos (Insta, Manga Pin, paiement), Kairos regarde si la nuit dernière manque et lance <b>Kairos Nuit</b> tout seul, entre 6 h et 20 h, au plus toutes les 1 h 30, et plus du tout une fois la nuit reçue. Si tu as encore une automatisation « Kairos Nuit », supprime-la.</li>
+          <li><b>Garmin Connect</b> → <b>Plus</b> (≡) → <b>Paramètres</b> → <b>Applications connectées</b> → <b>Apple Santé</b> → active <b>Sommeil</b>.</li>
+          <li>Pour que la montre se synchronise seule : Réglages iPhone → Apps → Garmin Connect → <b>Actualisation en arrière-plan</b> activée, et ne ferme pas Garmin Connect depuis le sélecteur d'apps.</li>
           <li>Réglages iPhone → Raccourcis → Avancé → <b>Autoriser le partage de grandes quantités de données</b> doit rester activé.</li>
         </ol>
+        <p class="note">Raccourci <b>Kairos Nuit</b>, onglet Raccourcis. Pas d'automatisation : le raccourci Kairos le lance seul quand la nuit dernière manque (entre 6 h et 20 h, au plus toutes les 1 h 30). Si tu as encore une automatisation « Kairos Nuit », supprime-la.</p>
+        <div class="sc">
+<div class="bk "><span class="num">1</span><wbr><span class="ic i-hea">♥</span><div><b>Rechercher</b> <span class="tk">Échantillons de santé</span> où<br><span class="tk">Type</span> est <span class="tk">Sommeil</span><br><span class="tk">Date de début</span> est dans les derniers <span class="tk">2</span> <span class="tk">jours</span><span class="o">Trier par : Date de début · Ordre : du plus ancien au plus récent · Limite : non. Le type peut s'appeler « Analyse du sommeil ».</span></div></div>
+<div class="bk ctl"><span class="num">2</span><wbr><span class="ic i-ctl">↻</span><div><b>Répéter avec chaque élément de</b> <span class="vr">Échantillons de santé</span></div></div>
+<div class="bk in"><span class="num">3</span><wbr><span class="ic i-txt">T</span><div><b>Texte</b><br><span class="vr">Date de début</span><wbr><span class="tk">|</span><wbr><span class="vr">Date de fin</span><wbr><span class="tk">|</span><wbr><span class="vr">Valeur</span><span class="o">Insère Élément de répétition, touche la bulle → Date de début (puis Date de fin, Valeur). Les 2 dates : ISO 8601 + heure.</span></div></div>
+<div class="bk ctl"><span class="num"></span><wbr><span class="ic i-ctl">↻</span><div>Fin de la répétition</div></div>
+<div class="bk "><span class="num">4</span><wbr><span class="ic i-txt">≡</span><div><b>Combiner</b> <span class="vr">Résultats de répétition</span> avec <span class="tk">Nouvelle ligne</span></div></div>
+<div class="bk "><span class="num">5</span><wbr><span class="ic i-web">↗</span><div><b>Obtenir le contenu de</b> <span class="tk url"><span data-url="kairos_sleep">…/kairos_sleep</span></span><span class="o">› Méthode <span class="tk">POST</span> · En-têtes : <span class="tk">apikey</span> = la clé · Corps : <span class="tk">JSON</span></span><span class="o">Texte <span class="tk">p_token</span> = ton jeton</span><span class="o">Texte <span class="tk">p_data</span> = <span class="vr">Texte combiné</span></span><span class="o">Booléen <span class="tk">p_quiet</span> = <span class="tk">Vrai</span></span></div></div>
+        </div>
+        <p class="note">Aucune brique « Afficher la notification » : le résumé de ta nuit arrive en notification Kairos.</p>
       </details>
       <details class="guide" id="notifGuide">
         <summary>⑥ Couper les notifications des raccourcis</summary>
