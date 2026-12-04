@@ -1,6 +1,6 @@
 # Kairos : document de passation
 
-*État au 1er décembre 2026, version 1.7.0.*
+*État au 4 décembre 2026, version 1.7.1.*
 
 Kairos est une web app installable sur iPhone (PWA). Elle est reliée à des raccourcis iOS et à Supabase, et compte trois modules :
 
@@ -110,13 +110,14 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
 
 - **Fichier de file d'attente :** `iCloud Drive/Raccourcis/Kairos/file.txt`.
 - **Raccourci « Kairos »** (entrée Texte) :
-  - si l'entrée n'est pas `flush`, il ajoute `log|<entrée>|<date ISO>` au fichier ;
-  - il lit le fichier et l'envoie en POST à `kairos_ingest` ;
+  - il ajoute `<entrée>|<date ISO>` au fichier (action « Ajouter à la suite », qui crée le fichier au besoin) ;
+  - il envoie le fichier renvoyé par cette action en POST à `kairos_ingest` ;
   - il vide le fichier (un espace) ;
   - si la réponse contient `ouvrir`, il ouvre Manga Pin ; si elle contient `nuit`, il lance Kairos Nuit.
   - Hors connexion, l'envoi échoue, le raccourci s'arrête, et le fichier garde les lignes pour le prochain envoi.
 - **4 automatisations d'app** (Instagram et Manga Pin, chacune en « Est ouverte » et « Est fermée ») qui lancent Kairos avec `insta open`, `insta close`, `lecture open` ou `lecture close`. Désactiver « Afficher pendant l'exécution » et « M'avertir lors de l'exécution ».
-- **Automatisation Wallet :** ajoute `pay|Montant|Commerçant|<date ISO>` au fichier, puis lance Kairos avec `flush`.
+- **Automatisation Wallet :** lance Kairos avec le texte `pay|Montant|Commerçant` (2 actions ; la date est ajoutée par Kairos).
+- **Format des lignes :** `insta open|<date>` (une ligne sans préfixe est un événement d'app), `log|insta open|<date>` (ancien format, toujours accepté) ou `pay|<montant>|<commerçant>|<date>`.
 - **Raccourci « Kairos Nuit » :**
   1. Rechercher des échantillons de santé (Sommeil, 2 derniers jours) ;
   2. Texte « début ISO | fin ISO | Valeur » ;
@@ -131,11 +132,9 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
 ## 6. État actuel et points ouverts
 
 - ✅ Coach sommeil v2 en ligne depuis le 16/11. Front publié jusqu'en 1.6.0.
-- ⏳ **Version 1.7 (fiabilité) préparée le 01/12, pas encore déployée.** L'ordinateur n'était pas connecté, j'ai donc tout remis en fichiers. Étapes :
-  1. Coller `supabase/deploiement-1.7.sql` dans le SQL Editor et lancer (Run).
-  2. Remplacer le code de l'Edge Function `kairos-push` par `supabase/functions/kairos-push/index.ts`, puis « Deploy updates ».
-  3. Copier les fichiers du front dans `Documents\kairos` et lancer `publier.bat`.
-  4. Refaire sur l'iPhone les raccourcis ① et ④, ajuster ⑤, et suivre ⑥ (Réglages → Raccourcis iPhone → Guides).
+- ✅ **Version 1.7 (fiabilité) déployée le 03/12** : SQL, Edge Function `kairos-push` et front publiés. Test de bout en bout de la boîte d'envoi réussi.
+- ✅ **1.7.1 (04/12)** : raccourcis simplifiés. `kairos_ingest` accepte les lignes sans préfixe `log|` ; plus de « Si flush » ni de « Obtenir le fichier » dans le raccourci Kairos ; l'automatisation Wallet passe à 2 actions. Guides ① et ④ réécrits avec le mot à chercher pour chaque action.
+- ⏳ L'utilisateur refait ses raccourcis iPhone. Les noms d'actions de son iOS ne correspondent pas toujours aux guides (ex. « Ajouter à la suite » au lieu de « Ajouter au fichier texte ») : ajuster les guides d'après ses captures.
 - ℹ️ Problèmes que la 1.7 corrige :
   - notifications d'erreur des raccourcis à chaque perte de réseau ;
   - paiements perdus hors connexion ;
@@ -156,7 +155,7 @@ iPhone ─ Raccourcis/automatisations ──POST /rest/v1/rpc/kairos_*──┐
 | « Jeton Kairos inconnu » | Le jeton a changé (Réglages → Raccourcis iPhone) : le recopier dans les raccourcis |
 | Nuit absente | Garmin non synchronisée (tirer « Ma journée » vers le bas dans Garmin Connect), iPhone verrouillé, ou partage Santé désactivé |
 | Notification vide ou en double | Il reste une action « Afficher la notification » dans un raccourci : la supprimer (tout passe par la boîte d'envoi) |
-| Paiement ou événement manquant | Regarder `iCloud Drive/Raccourcis/Kairos/file.txt` : s'il contient des lignes, c'est que l'envoi a échoué. Lancer Kairos avec `flush` |
+| Paiement ou événement manquant | Regarder `iCloud Drive/Raccourcis/Kairos/file.txt` : s'il contient des lignes, c'est que l'envoi a échoué. Elles partiront au prochain passage d'Insta, de Manga Pin ou d'un paiement |
 | Notification Kairos qui n'arrive pas | `select * from kairos_outbox order by id desc limit 10;` : si `sent_at` est vide, regarder `net._http_response` et la fonction `kairos-push` |
 | Dashboard Supabase inaccessible | Reconnexion avec double authentification |
 

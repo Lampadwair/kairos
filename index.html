@@ -786,16 +786,16 @@ h1.ptitle{font-family:var(--serif);font-weight:500;font-size:30px;margin:4px 0 6
       <p class="note" style="margin-top:0"><b>Comment ça marche :</b> chaque événement (Insta, Manga Pin, paiement) est d'abord noté avec son heure dans un petit fichier de ton iPhone, puis le fichier entier part chez Kairos. Sans réseau, rien n'est perdu : tout part au prochain envoi. Tous les messages arrivent en notifications de l'app Kairos, jamais par les raccourcis.</p>
       <details class="guide" id="guide">
         <summary>① Le raccourci « Kairos »</summary>
+        <p class="note">Astuce : pour ajouter une action, tape le mot <b>en gras</b> dans la barre « Rechercher des actions » en bas de l'écran. Le raccourci final fait 8 actions.</p>
         <ol class="steps">
-          <li>App <b>Raccourcis</b> → ouvre ton raccourci <b>Kairos</b> (ou <b>+</b> et renomme-le <code>Kairos</code>). Supprime toutes ses actions sauf le bloc <b>Recevoir Texte</b> en haut (« S'il n'y a aucune entrée » : <b>Demander</b>).</li>
-          <li>Ajoute <b>Si</b> : <b>Entrée du raccourci</b> <b>n'est pas</b> <code>flush</code>. Dedans :
-            <br>• <b>Texte</b> : tape <code>log|</code>, insère <b>Entrée du raccourci</b>, tape <code>|</code>, insère <b>Date actuelle</b>. Touche la bulle <b>Date actuelle</b> → <b>Format de date</b> : <b>ISO 8601</b>, active <b>Inclure l'heure</b>.
-            <br>• <b>Ajouter au fichier texte</b> : le <b>Texte</b> → fichier <code>Kairos/file.txt</code> (dossier <b>Raccourcis</b>, iCloud Drive), <b>Créer une nouvelle ligne</b> activé.</li>
-          <li>Après <b>Terminer si</b> : <b>Obtenir le fichier</b> dans le dossier <b>Raccourcis</b>, chemin <code>Kairos/file.txt</code>, désactive <b>Erreur si introuvable</b>.</li>
-          <li><b>Obtenir le contenu de l'URL</b> : l'adresse copiée plus haut (<code>…/kairos_ingest</code>). Déplie (›) : Méthode <b>POST</b> ; En-tête <code>apikey</code> = la clé ; Corps <b>JSON</b> : <code>p_token</code> (Texte) = ton jeton, <code>p_data</code> (Texte) = le <b>Fichier</b>.</li>
-          <li><b>Texte</b> contenant un seul espace, puis <b>Enregistrer le fichier</b> : ce texte, dossier <b>Raccourcis</b>, sous-chemin <code>Kairos/file.txt</code>, <b>Remplacer</b> activé, <b>Demander où enregistrer</b> désactivé. (Ça vide la file une fois l'envoi réussi.)</li>
-          <li><b>Obtenir la valeur du dictionnaire</b> <code>ouvrir</code> dans <b>Contenu de l'URL</b> → <b>Si</b> elle <b>possède n'importe quelle valeur</b> → <b>Ouvrir l'app</b> Manga Pin.</li>
-          <li><b>Obtenir la valeur du dictionnaire</b> <code>nuit</code> dans <b>Contenu de l'URL</b> → <b>Si</b> elle <b>possède n'importe quelle valeur</b> → <b>Exécuter le raccourci</b> <b>Kairos Nuit</b>.</li>
+          <li>App <b>Raccourcis</b> → ouvre ton raccourci <b>Kairos</b> (ou <b>+</b> et renomme-le <code>Kairos</code>). Garde le bloc gris <b>Recevoir…</b> tout en haut s'il existe, supprime tout le reste.</li>
+          <li><b>Texte</b>. Dans le champ : touche <b>Entrée du raccourci</b> dans la barre au-dessus du clavier, tape <code>|</code>, puis touche <b>Date actuelle</b>. Touche la bulle <b>Date actuelle</b> → <b>Format de date</b> → <b>ISO 8601</b>, et active l'option d'heure qui apparaît. Résultat : <code>[Entrée du raccourci]|[Date actuelle]</code>.</li>
+          <li><b>Ajouter à la suite</b> (l'action qui ajoute du texte à un fichier) : le <b>Texte</b> → fichier <code>Kairos/file.txt</code> dans le dossier <b>Raccourcis</b>. Déplie (›) et active <b>Nouvelle ligne</b> si l'option existe. Le fichier se crée tout seul la première fois.</li>
+          <li><b>Contenu de l'URL</b> (« Obtenir le contenu de l'URL ») : colle l'adresse copiée plus haut (<code>…/kairos_ingest</code>). Déplie (›) : Méthode <b>POST</b> · En-têtes → Ajouter : <code>apikey</code> = la clé · Corps <b>JSON</b> → Ajouter, type Texte : <code>p_token</code> = ton jeton · Ajouter, type Texte : <code>p_data</code> = la variable produite par l'étape 3 (le fichier).</li>
+          <li><b>Texte</b> contenant <b>un seul espace</b>.</li>
+          <li><b>Enregistrer le fichier</b> : déplie (›), désactive <b>Demander où enregistrer</b>, chemin <code>Kairos/file.txt</code>, active <b>Remplacer</b>. Ça vide la file une fois l'envoi réussi. Sans réseau, le raccourci s'arrête à l'étape 4 et la file attend le prochain passage.</li>
+          <li><b>Dictionnaire</b> → « Obtenir la valeur du dictionnaire » : clé <code>ouvrir</code>, et dans le dernier champ choisis la variable <b>Contenu de l'URL</b>. Puis <b>Si</b> : <b>Valeur du dictionnaire</b> <b>a une valeur</b> → dedans <b>Ouvrir l'app</b> → Manga Pin.</li>
+          <li>Pareil avec la clé <code>nuit</code> (variable <b>Contenu de l'URL</b> là aussi) → dans le Si : <b>Exécuter le raccourci</b> → <b>Kairos Nuit</b> (déplie › et désactive <b>Afficher pendant l'exécution</b>).</li>
           <li>Aucune action <b>Afficher la notification</b> : supprime celles qui restent. Test : ▶, tape <code>insta close</code> ; dans Kairos, « Dernier signal » passe à « à l'instant ».</li>
         </ol>
       </details>
@@ -821,10 +821,9 @@ h1.ptitle{font-family:var(--serif);font-weight:500;font-size:30px;margin:4px 0 6
       <details class="guide" id="payGuide">
         <summary>④ Apple Pay → Argent</summary>
         <ol class="steps">
-          <li>Onglet <b>Automatisation</b> → ouvre ton automatisation <b>Wallet</b> (ou <b>+</b> → <b>Wallet</b> → tes cartes → <b>Exécuter immédiatement</b>). Supprime toutes ses actions.</li>
-          <li><b>Texte</b> : tape <code>pay|</code>, insère <b>Entrée du raccourci</b> → touche la bulle → <b>Montant</b>, tape <code>|</code>, <b>Entrée du raccourci</b> → <b>Commerçant</b>, tape <code>|</code>, <b>Date actuelle</b> (Format <b>ISO 8601</b> + <b>Inclure l'heure</b>).</li>
-          <li><b>Ajouter au fichier texte</b> : ce <b>Texte</b> → <code>Kairos/file.txt</code> (dossier <b>Raccourcis</b>), <b>Créer une nouvelle ligne</b>.</li>
-          <li><b>Exécuter le raccourci</b> <b>Kairos</b> avec le texte <code>flush</code> (déplie › : désactive <b>Afficher pendant l'exécution</b>).</li>
+          <li>Onglet <b>Automatisation</b> → ouvre ton automatisation <b>Wallet</b> (ou <b>+</b> → <b>Wallet</b> → tes cartes → <b>Exécuter immédiatement</b>). Supprime toutes ses actions. Il n'en faut que deux.</li>
+          <li><b>Texte</b> : tape <code>pay|</code>, insère <b>Entrée du raccourci</b> → touche la bulle → <b>Montant</b>, tape <code>|</code>, insère encore <b>Entrée du raccourci</b> → touche la bulle → <b>Commerçant</b>. Résultat : <code>pay|[Montant]|[Commerçant]</code>. Pas de date : le raccourci Kairos l'ajoute.</li>
+          <li><b>Exécuter le raccourci</b> → <b>Kairos</b>. L'action doit afficher « Exécuter Kairos avec Texte ». Déplie (›) et désactive <b>Afficher pendant l'exécution</b>.</li>
           <li>Payé sans réseau (métro, sous-sol) ? Le paiement reste dans le fichier avec sa vraie heure et part au prochain passage d'Insta, de Manga Pin ou d'un paiement.</li>
           <li>Les paiements par carte physique ou en ligne ne passent pas par là : ajoute-les à la main dans l'onglet Argent.</li>
         </ol>

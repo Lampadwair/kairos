@@ -225,7 +225,7 @@ end $$;
 
 -- ---------- Point d'entrée unique des raccourcis : la file d'attente ----------
 -- p_data : une ligne par événement, dans l'ordre où ils ont eu lieu
---   log|insta open|2026-12-01T22:31:05+01:00
+--   insta open|2026-12-01T22:31:05+01:00      (ou log|insta open|…)
 --   pay|12,50 €|Carrefour City|2026-12-01T18:02:11+01:00
 -- Réponse : {"ok":true, "n":…, "ouvrir":"manga" (redirection), "nuit":true (lancer Kairos Nuit)}
 create or replace function public.kairos_ingest(p_token text, p_data text default '')
@@ -245,6 +245,8 @@ begin
     order by 2 nulls last
   loop
     parts := r.parts; ts := coalesce(r.ts, now());
+    -- Ligne sans préfixe (« insta open|… ») : c'est un événement d'app
+    if lower(parts[1]) not in ('log', 'pay') then parts := array['log'] || parts; end if;
     if ts > now() + interval '5 minutes' then ts := now(); end if;
     continue when ts < now() - interval '14 days';
     if lower(parts[1]) = 'log' and array_length(parts, 1) >= 2 then
